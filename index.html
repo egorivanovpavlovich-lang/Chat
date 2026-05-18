@@ -1,0 +1,963 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Chat</title>
+    <style>
+        :root {
+            --bg-color: #181818;
+            --card-color: #181818;
+            --text-color: #f5f5f5;
+            --input-bg: #242424;
+            --input-text: #ffffff;
+            --accent-color: #5288c1;
+            --meta-color: #707579;
+            --border-color: #242424;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #cbeeff;
+            --card-color: #8cd6ff;
+            --text-color: #ffffff;
+            --input-bg: #ffffff;
+            --input-text: #333333;
+            --accent-color: #0099ff;
+            --meta-color: rgba(255,255,255,0.8);
+            --border-color: rgba(0,0,0,0.05);
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            font-style: normal !important;
+            transition: background 0.2s ease, color 0.2s ease; 
+        }
+        
+        body { background: var(--bg-color); color: var(--text-color); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* ВЕРХНЯЯ ПАНЕЛЬ */
+        .top-bar {
+            background: var(--bg-color);
+            color: var(--text-color);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 10;
+            position: relative;
+        }
+        .header-left { display: flex; align-items: center; width: 100%; }
+        .header-title { font-size: 20px; font-weight: bold; flex-shrink: 0; }
+        
+        .last-reg-widget { 
+            position: absolute;
+            left: 90px;
+            top: 21px;
+            font-size: 13px; 
+            color: var(--meta-color); 
+            max-width: calc(100% - 150px);
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+        }
+        .menu-btn { font-size: 24px; cursor: pointer; user-select: none; color: var(--accent-color); margin-left: auto; }
+
+        /* ПОИСК И СПИСОК ЧАТОВ */
+        .main-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+        
+        .search-container { padding: 10px 15px; background: var(--bg-color); }
+        .search-box { display: flex; gap: 8px; background: var(--input-bg); padding: 8px 12px; border-radius: 10px; }
+        .search-input { flex: 1; border: none; background: transparent; color: var(--input-text); outline: none; font-size: 14px; }
+        .search-btn { background: transparent; color: var(--accent-color); border: none; font-weight: bold; cursor: pointer; font-size: 14px; }
+
+        /* КАРТОЧКИ ЧАТОВ */
+        .chat-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--card-color);
+        }
+        .chat-card:active { background: var(--input-bg); }
+
+        .chat-avatar { width: 50px; height: 50px; background: #2b5278; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: bold; color: white; text-transform: uppercase; object-fit: cover; overflow: hidden; flex-shrink: 0; }
+        .chat-info { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 4px; }
+        .chat-row { display: flex; justify-content: space-between; align-items: center; }
+        .chat-title { font-size: 16px; font-weight: 600; color: var(--text-color); }
+        .chat-time { font-size: 12px; color: var(--meta-color); }
+        .chat-preview { font-size: 14px; color: var(--meta-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* АВТОРИЗАЦИЯ */
+        .auth-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg-color); z-index: 100; display: flex; justify-content: center; align-items: center; }
+        .auth-box { width: 85%; max-width: 340px; background: var(--input-bg); padding: 25px; border-radius: 20px; color: var(--input-text); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        .auth-tabs { display: flex; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); }
+        .auth-tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-weight: bold; opacity: 0.5; }
+        .auth-tab.active { opacity: 1; border-bottom: 2px solid var(--accent-color); color: var(--accent-color); }
+        .menu-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--input-text); margin-top: 5px; outline: none; font-size: 14px; }
+        .menu-label { font-size: 13px; font-weight: bold; margin-top: 12px; display: block; color: var(--meta-color); }
+        .auth-btn { width:100%; padding: 14px; background: var(--accent-color); color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer; margin-top: 20px; font-size: 16px; }
+
+        /* ЭКРАН ЧАТА */
+        .chat-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 20; display: none; flex-direction: column; }
+        .chat-header { background: var(--bg-color); padding: 12px 15px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid var(--border-color); }
+        .chat-header-info { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-header-title { font-weight: bold; font-size: 16px; }
+        .back-btn { font-size: 24px; cursor: pointer; user-select: none; color: var(--accent-color); }
+        .messages-area { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        
+        /* СООБЩЕНИЯ */
+        .msg { max-width: 75%; padding: 8px 14px; border-radius: 16px; font-size: 15px; word-break: break-word; animation: fadeIn 0.15s ease forwards; display: flex; flex-direction: column; }
+        @keyframes fadeIn { to { opacity: 1; } }
+        
+        .my-msg { background: var(--accent-color); color: #ffffff; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .other-msg { background: var(--input-bg); color: var(--text-color); align-self: flex-start; border-bottom-left-radius: 4px; }
+        
+        .msg-meta { font-size: 12px; font-weight: bold; margin-bottom: 2px; color: #7aa2ff; }
+        .my-msg .msg-meta { color: #ffffff; opacity: 0.9; }
+
+        .input-area { padding: 10px; display: flex; gap: 10px; background: var(--bg-color); border-top: 1px solid var(--border-color); }
+        .input-area input { flex: 1; padding: 12px; border: none; border-radius: 10px; outline: none; background: var(--input-bg); color: var(--input-text); font-size: 15px; }
+        .input-area button { background: transparent; color: var(--accent-color); border: none; padding: 0 15px; font-weight: bold; cursor: pointer; font-size: 16px; }
+
+        /* БОКОВОЕ МЕНЮ */
+        #adminPanelBtn { display: none; background: #ff4a4a; color: white; padding: 12px; border: none; border-radius: 12px; font-weight: bold; margin-top: 10px; cursor: pointer; width: 100%; }
+        .side-menu { position: fixed; top: 0; right: -100%; width: 85%; max-width: 320px; height: 100%; background: var(--input-bg); color: var(--input-text); z-index: 30; box-shadow: -5px 0 25px rgba(0,0,0,0.3); transition: right 0.25s ease; padding: 25px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+        .side-menu.active { right: 0; }
+        
+        /* МОДАЛЬНОЕ ОКНО ПРОФИЛЯ */
+        .profile-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 200; display: none; justify-content: center; align-items: center; }
+        .profile-card { width: 85%; max-width: 320px; background: var(--input-bg); border-radius: 20px; padding: 25px; text-align: center; color: var(--text-color); box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .modal-avatar { width: 90px; height: 90px; background: #2b5278; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; font-weight: bold; color: white; text-transform: uppercase; object-fit: cover; overflow: hidden; }
+        .modal-bio { font-size: 14px; color: var(--meta-color); background: var(--bg-color); padding: 10px; border-radius: 10px; width: 100%; text-align: left; word-break: break-word; min-height: 40px; }
+
+        .menu-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 25; display: none; }
+        .menu-overlay.active { display: block; }
+        
+        /* Раздел настроек приватности и деструктивных действий */
+        .toggle-container { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; background: var(--bg-color); padding: 10px; border-radius: 10px; }
+        .toggle-label { font-size: 14px; font-weight: bold; color: var(--text-color); }
+        
+        .danger-zone { margin-top: 20px; padding-top: 15px; border-top: 1px dashed #ff4a4a; display: flex; flex-direction: column; gap: 10px; }
+        .btn-logout { background: #e0a200; color: white; border: none; padding: 10px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .btn-delete { background: #ff3333; color: white; border: none; padding: 10px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="authScreen" class="auth-screen">
+        <div class="auth-box">
+            <div class="auth-tabs">
+                <div id="tabLogin" class="auth-tab active">Вход</div>
+                <div id="tabRegister" class="auth-tab">Регистрация</div>
+            </div>
+            
+            <div id="registerFields" style="display: none;">
+                <label class="menu-label">Имя (Никнейм)</label>
+                <input type="text" id="authNick" class="menu-input" autocomplete="off" placeholder="Ваше уникальное имя">
+                
+                <label class="menu-label">Секретный код регистрации</label>
+                <input type="text" id="authInviteCode" class="menu-input" autocomplete="off" placeholder="Введите инвайт-код">
+            </div>
+            
+            <label class="menu-label">Логин (Английские буквы)</label>
+            <input type="text" id="authLogin" class="menu-input" autocomplete="off" placeholder="Уникальный логин">
+            
+            <label class="menu-label">Пароль</label>
+            <input type="password" id="authPass" class="menu-input" placeholder="••••••••">
+            
+            <button class="auth-btn" id="authSubmitBtn">Войти</button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <div class="header-left">
+            <span class="header-title">Чаты</span>
+            <span class="last-reg-widget" id="lastRegWidget">Загрузка...</span>
+        </div>
+        <span class="menu-btn" id="menuOpenBtn">☰</span>
+    </div>
+
+    <div class="search-container">
+        <div class="search-box">
+            <input type="text" id="searchUserInp" class="search-input" placeholder="Написать по логину...">
+            <button id="searchUserBtn" class="search-btn">Чат</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="chat-card" id="globalChatCard">
+            <div class="chat-avatar" style="background:#5288c1;">🌐</div>
+            <div class="chat-info">
+                <div class="chat-row">
+                    <div class="chat-title">Глобальный Чат</div>
+                    <div class="chat-time" id="globalTime"></div>
+                </div>
+                <div class="chat-preview" id="globalPreview">Общая онлайн переписка</div>
+            </div>
+        </div>
+        <div id="personalChatsContainer"></div>
+    </div>
+
+    <div class="profile-modal" id="profileModal">
+        <div class="profile-card">
+            <div class="modal-avatar" id="modalAvatar"></div>
+            <h2 id="modalName"></h2>
+            <p id="modalLogin" style="color: var(--accent-color); font-size: 14px; margin-top: -8px;"></p>
+            <div class="modal-bio" id="modalBio"></div>
+            <button class="auth-btn" id="closeModalBtn" style="margin-top: 5px;">Закрыть</button>
+        </div>
+    </div>
+
+    <div class="menu-overlay" id="overlay"></div>
+    
+    <div class="side-menu" id="sideMenu">
+        <h3>Редактировать профиль</h3>
+        <p id="profileDisplay" style="font-weight: bold; color: var(--accent-color); margin-top: 5px; margin-bottom: 10px;"></p>
+        
+        <label class="menu-label">Ваше Имя (Никнейм)</label>
+        <input type="text" id="editNicknameInp" class="menu-input" placeholder="Изменить имя">
+
+        <label class="menu-label">О себе (Описание)</label>
+        <input type="text" id="editBioInp" class="menu-input" placeholder="Расскажите о себе">
+
+        <label class="menu-label">Ссылка на аватарку</label>
+        <input type="text" id="userAvatarUrl" class="menu-input" placeholder="https://ссылка_на_картинку.png">
+        
+        <button id="saveProfileBtn" class="auth-btn" style="margin-top: 15px; padding: 12px;">Сохранить изменения</button>
+
+        <button id="adminPanelBtn">👁️ РЕЖИМ НАБЛЮДАТЕЛЯ</button>
+
+        <label class="menu-label">Тема оформления</label>
+        <select id="setTheme" class="menu-input">
+            <option value="dark">Тёмная (Графит)</option>
+            <option value="light">Светлая (Небесная)</option>
+        </select>
+        
+        <div class="toggle-container">
+            <span class="toggle-label">Авто-вход по IP и токену</span>
+            <input type="checkbox" id="ipBindingToggle" style="width: 20px; height: 20px; cursor: pointer;" checked>
+        </div>
+
+        <div class="danger-zone">
+            <button class="btn-logout" id="logoutBtn">Выйти из аккаунта</button>
+            <button class="btn-delete" id="deleteAccBtn">Удалить аккаунт</button>
+        </div>
+
+        <button id="menuCloseBtn" class="auth-btn" style="margin-top: 20px; background: #333;">Закрыть</button>
+    </div>
+
+    <div class="chat-screen" id="chatScreen">
+        <div class="chat-header">
+            <span class="back-btn" id="chatBackBtn">←</span>
+            <div class="chat-header-info" id="chatHeaderInfo">
+                <div class="chat-avatar" id="chatHeaderAvatar" style="width:35px; height:35px; font-size: 14px;"></div>
+                <span id="chatScreenTitle" class="chat-header-title">Чат</span>
+            </div>
+            <select id="adminSpoofSelect" style="margin-left: auto; display: none; background: #fff; color: #333; border-radius: 5px; font-size: 12px;"></select>
+        </div>
+        <div class="messages-area" id="msgArea"></div>
+        <div class="input-area">
+            <input type="text" id="msgInput" placeholder="Сообщение..." autocomplete="off">
+            <button id="sendMsgBtn">Отправить</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { getDatabase, ref, set, get, child, push, onChildAdded, off, query, limitToLast, onValue, update, remove } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
+
+        const MASTER_INVITE_CODE = "ZAZA_PRO_2026";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdifbGkRkiz-_n0bETrpEakVpaTM0FGiA",
+            authDomain: "thechat-1b85e.firebaseapp.com",
+            projectId: "thechat-1b85e",
+            storageBucket: "thechat-1b85e.firebasestorage.app",
+            messagingSenderId: "808127138633",
+            appId: "1:808127138633:web:39a7a2a1de9b80f845a898",
+            measurementId: "G-G9PXHFTC67"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let authMode = 'login';
+        let userSession = null;
+        let currentChatMode = 'global'; 
+        let currentTargetUser = null;  
+        let isAdminMode = false;
+        let spoofedName = null;
+
+        // Генерация токена устройства
+        if(!localStorage.getItem('device_token')) {
+            localStorage.setItem('device_token', 'dev_' + Math.random().toString(36).substring(2, 15));
+        }
+        const deviceToken = localStorage.getItem('device_token');
+
+        document.getElementById('tabLogin').onclick = () => {
+            authMode = 'login';
+            document.getElementById('tabLogin').classList.add('active');
+            document.getElementById('tabRegister').classList.remove('active');
+            document.getElementById('registerFields').style.display = 'none';
+            document.getElementById('authSubmitBtn').innerText = 'Войти';
+        };
+
+        document.getElementById('tabRegister').onclick = () => {
+            authMode = 'register';
+            document.getElementById('tabRegister').classList.add('active');
+            document.getElementById('tabLogin').classList.remove('active');
+            document.getElementById('registerFields').style.display = 'block';
+            document.getElementById('authSubmitBtn').innerText = 'Зарегистрироваться';
+        };
+
+        async function getUserIP() {
+            try {
+                const response = await fetch('https://api.ipify.org?format=json');
+                const data = await response.json();
+                return data.ip.replace(/\./g, '_');
+            } catch (e) { return null; }
+        }
+
+        // АВТО-ВХОД С УЛУЧШЕННОЙ ПРОВЕРКОЙ БЕЗОПАСНОСТИ
+        async function checkAutomaticLogin() {
+            const userIP = await getUserIP();
+            if(userIP) {
+                get(child(ref(db), `meta/active_sessions/${userIP}`)).then((snapshot) => {
+                    if(snapshot.exists()) {
+                        const session = snapshot.val();
+                        
+                        // Проверяем токен устройства, чтобы исключить заходы соседей по роутеру
+                        if(session.token === deviceToken) {
+                            get(child(ref(db), `users/${session.login}`)).then((userSnap) => {
+                                if(userSnap.exists()) {
+                                    const uData = userSnap.val();
+                                    // Если у пользователя привязка выключена -- авто-вход игнорируется
+                                    if(uData.ipBindingAllowed !== false) {
+                                        userSession = uData;
+                                        loginSuccess();
+                                    }
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        }
+        checkAutomaticLogin();
+
+        document.getElementById('authSubmitBtn').onclick = async () => {
+            const nick = document.getElementById('authNick').value.trim();
+            const login = document.getElementById('authLogin').value.trim().toLowerCase();
+            const pass = document.getElementById('authPass').value.trim();
+            const invite = document.getElementById('authInviteCode').value.trim();
+
+            if(!login || !pass || (authMode === 'register' && (!nick || !invite))) {
+                return alert('Заполните все поля!');
+            }
+
+            const dbRef = ref(db);
+            const userIP = await getUserIP();
+
+            if(authMode === 'register') {
+                if(invite !== MASTER_INVITE_CODE) {
+                    return alert('Неверный секретный код регистрации!');
+                }
+
+                if(userIP) {
+                    const ipSnap = await get(child(dbRef, `meta/registered_ips/${userIP}`));
+                    if (ipSnap.exists()) {
+                        return alert('С вашего IP уже зарегистрирован аккаунт!');
+                    }
+                }
+
+                get(child(dbRef, `users/${login}`)).then((snapshot) => {
+                    if (snapshot.exists()) {
+                        alert('Этот логин уже занят!');
+                    } else {
+                        get(child(dbRef, 'users')).then((usersSnap) => {
+                            let isNickTaken = false;
+                            if(usersSnap.exists()) {
+                                usersSnap.forEach((u) => {
+                                    if(u.val().nickname && u.val().nickname.toLowerCase() === nick.toLowerCase()) {
+                                        isNickTaken = true;
+                                    }
+                                });
+                            }
+
+                            if(isNickTaken) {
+                                alert('Это имя уже занято!');
+                            } else {
+                                const dateStr = new Date().toLocaleDateString('ru-RU');
+                                const userData = { nickname: nick, login: login, password: pass, avatar: "", bio: "О себе отсутствует", regDate: dateStr, ipBindingAllowed: true };
+                                
+                                set(ref(db, 'users/' + login), userData).then(() => {
+                                    userSession = userData;
+                                    if (userIP) {
+                                        set(ref(db, `meta/registered_ips/${userIP}`), { registered: true });
+                                        set(ref(db, `meta/active_sessions/${userIP}`), { login: login, token: deviceToken });
+                                    }
+                                    set(ref(db, 'meta/last_registered'), { nickname: nick, regDate: dateStr });
+                                    loginSuccess();
+                                });
+                            }
+                        });
+                    }
+                });
+            } else {
+                get(child(dbRef, `users/${login}`)).then((snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.val();
+                        if(data.password === pass) {
+                            userSession = data;
+                            // Если у входящего включена привязка, обновляем/создаем активную сессию
+                            if(userIP && userSession.ipBindingAllowed !== false) {
+                                set(ref(db, `meta/active_sessions/${userIP}`), { login: login, token: deviceToken });
+                            }
+                            loginSuccess();
+                        } else {
+                            alert('Неверный пароль!');
+                        }
+                    } else {
+                        alert('Пользователь не найден!');
+                    }
+                });
+            }
+        };
+
+        function loginSuccess() {
+            document.getElementById('authScreen').style.display = 'none';
+            updateProfileUI();
+            
+            if(userSession.nickname.toLowerCase() === 'zaza' || userSession.login === 'zaza_admin') {
+                document.getElementById('adminPanelBtn').style.display = 'block';
+            }
+            listenToMyChats();
+            listenToGlobalPreview();
+            listenToLastRegistered();
+            runMonthlyCleanup(); // Проверка и запуск ежемесячной оптимизации
+        }
+
+        // ФУНКЦИЯ ЕЖЕМЕСЯЧНОЙ ЧИСТКИ (ОСТАВЛЯЕТ 10 СООБЩЕНИЙ В ПРИВАТНЫХ ЧАТАХ)
+        async function runMonthlyCleanup() {
+            const currentDate = new Date();
+            const currentMonthStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+            
+            try {
+                const snapshot = await get(child(ref(db), 'meta/last_cleanup_month'));
+                
+                if (!snapshot.exists() || snapshot.val() !== currentMonthStr) {
+                    console.log("🧹 Наступил новый месяц! Запуск оптимизации комнат...");
+                    
+                    const chatsSnapshot = await get(child(ref(db), 'messages/chats'));
+                    if (chatsSnapshot.exists()) {
+                        chatsSnapshot.forEach((chatRoomChild) => {
+                            const roomID = chatRoomChild.key;
+                            const messages = [];
+                            
+                            chatRoomChild.forEach((msgChild) => {
+                                messages.push({ key: msgChild.key, ...msgChild.val() });
+                            });
+
+                            // Если сообщений больше 10, удаляем старые
+                            if (messages.length > 10) {
+                                messages.sort((a, b) => a.timestamp - b.timestamp);
+                                const toDelete = messages.slice(0, messages.length - 10);
+                                
+                                toDelete.forEach(async (msg) => {
+                                    await remove(ref(db, `messages/chats/${roomID}/${msg.key}`));
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Обновляем метку, чтобы чистка сработала только 1 раз за месяц
+                    await set(ref(db, 'meta/last_cleanup_month'), currentMonthStr);
+                    console.log("🧹 Ежемесячная чистка приватных чатов успешно завершена!");
+                }
+            } catch (e) {
+                console.error("Ошибка автоочистки: ", e);
+            }
+        }
+
+        // ОБРАБОТЧИК ТУМБЛЕРА ПРИВЯЗКИ К IP
+        document.getElementById('ipBindingToggle').onchange = async (e) => {
+            const isChecked = e.target.checked;
+            const userIP = await getUserIP();
+            
+            // Сохраняем выбор в профиль юзера
+            await update(ref(db), { [`users/${userSession.login}/ipBindingAllowed`]: isChecked });
+            userSession.ipBindingAllowed = isChecked;
+
+            if (isChecked && userIP) {
+                // Если включили -- привязываем текущую сессию
+                await set(ref(db, `meta/active_sessions/${userIP}`), { login: userSession.login, token: deviceToken });
+            } else if (!isChecked && userIP) {
+                // Если выключили -- стираем запись из активных сессий
+                await remove(ref(db, `meta/active_sessions/${userIP}`));
+            }
+        };
+
+        document.getElementById('logoutBtn').onclick = async () => {
+            if(!confirm("Вы уверены, что хотите выйти из аккаунта? Авто-вход будет отключен.")) return;
+            const userIP = await getUserIP();
+            if(userIP) {
+                await remove(ref(db, `meta/active_sessions/${userIP}`));
+            }
+            userSession = null;
+            location.reload(); 
+        };
+
+        document.getElementById('deleteAccBtn').onclick = async () => {
+            if(!confirm("ВНИМАНИЕ! Ваш аккаунт будет удален навсегда. Ваши сообщения в чатах останутся под именем с тегом [удалён]. Продолжить?")) return;
+            
+            const userIP = await getUserIP();
+            const currentLogin = userSession.login;
+
+            if(userIP) {
+                await remove(ref(db, `meta/active_sessions/${userIP}`));
+                await remove(ref(db, `meta/registered_ips/${userIP}`));
+            }
+
+            await remove(ref(db, `users/${currentLogin}`));
+            
+            alert("Ваш аккаунт успешно удален.");
+            userSession = null;
+            location.reload();
+        };
+
+        function updateProfileUI() {
+            document.getElementById('profileDisplay').innerText = `${userSession.nickname} (@${userSession.login})`;
+            document.getElementById('editNicknameInp').value = userSession.nickname;
+            document.getElementById('editBioInp').value = userSession.bio || "О себе отсутствует";
+            document.getElementById('userAvatarUrl').value = userSession.avatar || "";
+            document.getElementById('ipBindingToggle').checked = userSession.ipBindingAllowed !== false;
+        }
+
+        function listenToLastRegistered() {
+            onValue(ref(db, 'meta/last_registered'), (snapshot) => {
+                if(snapshot.exists()) {
+                    const data = snapshot.val();
+                    document.getElementById('lastRegWidget').innerText = `${data.nickname} ${data.regDate}`;
+                }
+            });
+        }
+
+        document.getElementById('saveProfileBtn').onclick = () => {
+            const newNick = document.getElementById('editNicknameInp').value.trim();
+            const newBio = document.getElementById('editBioInp').value.trim();
+            const newAvatar = document.getElementById('userAvatarUrl').value.trim();
+
+            if(!newNick) return alert('Имя не может быть пустым!');
+
+            get(child(ref(db), 'users')).then((usersSnap) => {
+                let isNickTaken = false;
+                if(usersSnap.exists()) {
+                    usersSnap.forEach((u) => {
+                        if(u.val().login !== userSession.login && u.val().nickname && u.val().nickname.toLowerCase() === newNick.toLowerCase()) {
+                            isNickTaken = true;
+                        }
+                    });
+                }
+
+                if(isNickTaken) {
+                    alert('Это имя уже занято!');
+                } else {
+                    const updates = {
+                        [`users/${userSession.login}/nickname`]: newNick,
+                        [`users/${userSession.login}/bio`]: newBio,
+                        [`users/${userSession.login}/avatar`]: newAvatar
+                    };
+
+                    update(ref(db), updates).then(() => {
+                        userSession.nickname = newNick;
+                        userSession.bio = newBio;
+                        userSession.avatar = newAvatar;
+                        alert('Профиль успешно сохранен!');
+                        updateProfileUI();
+                    });
+                }
+            });
+        };
+
+        document.getElementById('searchUserBtn').onclick = () => {
+            const targetLogin = document.getElementById('searchUserInp').value.trim().toLowerCase();
+            if(!targetLogin) return alert('Введите логин!');
+            if(targetLogin === userSession.login) return alert('Нельзя писать самому себе!');
+
+            get(child(ref(db), `users/${targetLogin}`)).then((snapshot) => {
+                if(snapshot.exists()) {
+                    const targetUser = snapshot.val();
+                    document.getElementById('searchUserInp').value = '';
+                    
+                    const chatRoomId = [userSession.login, targetUser.login].sort().join('_with_');
+                    
+                    get(child(ref(db), `messages/user_chats/${userSession.login}/${chatRoomId}`)).then((chatSnap) => {
+                        if(!chatSnap.exists()) {
+                            const initTimestamp = Date.now();
+                            set(ref(db, `messages/user_chats/${userSession.login}/${chatRoomId}`), {
+                                targetLogin: targetUser.login,
+                                targetNickname: targetUser.nickname,
+                                lastMessage: "Чат создан",
+                                lastTimestamp: initTimestamp
+                            });
+                            set(ref(db, `messages/user_chats/${targetUser.login}/${chatRoomId}`), {
+                                targetLogin: userSession.login,
+                                targetNickname: userSession.nickname,
+                                lastMessage: "Чат создан",
+                                lastTimestamp: initTimestamp
+                            });
+                        }
+                        openPrivateChat({ login: targetUser.login, nickname: targetUser.nickname });
+                    });
+                } else {
+                    alert('Пользователь не найден!');
+                }
+            });
+        };
+
+        function listenToMyChats() {
+            const userChatsRef = ref(db, `messages/user_chats/${userSession.login}`);
+            onValue(userChatsRef, (snapshot) => {
+                const container = document.getElementById('personalChatsContainer');
+                container.innerHTML = '';
+                
+                if(snapshot.exists()) {
+                    const chats = [];
+                    snapshot.forEach((childSnap) => {
+                        chats.push({ roomID: childSnap.key, ...childSnap.val() });
+                    });
+                    
+                    chats.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
+                    chats.forEach(chat => createChatCard(chat));
+                }
+            });
+        }
+
+        function createChatCard(chat) {
+            const container = document.getElementById('personalChatsContainer');
+            const card = document.createElement('div');
+            card.className = 'chat-card';
+            
+            get(child(ref(db), `users/${chat.targetLogin}`)).then((snapshot) => {
+                let nameToDisplay = chat.targetNickname;
+                let avatarHtml = `<div class="chat-avatar">${nameToDisplay.substring(0, 1).toUpperCase()}</div>`;
+                
+                if(snapshot.exists()) {
+                    const freshData = snapshot.val();
+                    nameToDisplay = freshData.nickname;
+                    if(freshData.avatar) avatarHtml = `<img src="${freshData.avatar}" class="chat-avatar">`;
+                } else {
+                    nameToDisplay = `${chat.targetNickname} [удалён]`;
+                }
+                
+                const timeStr = new Date(chat.lastTimestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                card.innerHTML = `
+                    ${avatarHtml}
+                    <div class="chat-info">
+                        <div class="chat-row">
+                            <div class="chat-title">${nameToDisplay}</div>
+                            <div class="chat-time">${timeStr}</div>
+                        </div>
+                        <div class="chat-preview">${chat.lastMessage || ""}</div>
+                    </div>
+                `;
+            });
+            
+            card.onclick = () => openPrivateChat({ login: chat.targetLogin, nickname: chat.targetNickname });
+            container.appendChild(card);
+        }
+
+        function listenToGlobalPreview() {
+            const globalRef = query(ref(db, 'messages/global_online'), limitToLast(1));
+            onChildAdded(globalRef, (snapshot) => {
+                const msg = snapshot.val();
+                if(msg && msg.user !== "SYSTEM") {
+                    const timeStr = new Date(msg.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    document.getElementById('globalTime').innerText = timeStr;
+                    document.getElementById('globalPreview').innerText = `${msg.senderDeleted ? msg.user + ' [удалён]' : msg.user}: ${msg.text}`;
+                }
+            });
+        }
+
+        function openPrivateChat(contact) {
+            currentChatMode = 'private';
+            currentTargetUser = contact;
+            document.getElementById('chatScreen').style.display = 'flex';
+            document.getElementById('msgArea').innerHTML = '';
+            document.getElementById('adminSpoofSelect').style.display = 'none';
+
+            onValue(ref(db, `users/${contact.login}`), (snapshot) => {
+                const headerAv = document.getElementById('chatHeaderAvatar');
+                if(snapshot.exists()) {
+                    const uData = snapshot.val();
+                    document.getElementById('chatScreenTitle').innerText = uData.nickname;
+                    if(uData.avatar) {
+                        headerAv.innerHTML = `<img src="${uData.avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+                    } else {
+                        headerAv.innerHTML = uData.nickname.substring(0, 1).toUpperCase();
+                    }
+                } else {
+                    document.getElementById('chatScreenTitle').innerText = `${contact.nickname} [удалён]`;
+                    headerAv.innerHTML = "❔";
+                }
+            });
+
+            const chatRoomId = [userSession.login, contact.login].sort().join('_with_');
+            const chatRef = query(ref(db, `messages/chats/${chatRoomId}`), limitToLast(50));
+            
+            off(ref(db, `messages/chats/${chatRoomId}`));
+            onChildAdded(chatRef, (snapshot) => {
+                const msg = snapshot.val();
+                let styleClass = (msg.senderLogin === userSession.login) ? 'my-msg' : 'other-msg';
+                
+                get(child(ref(db), `users/${msg.senderLogin}`)).then((uSnap) => {
+                    let name = msg.senderName;
+                    if(!uSnap.exists()) name += " [удалён]";
+                    appendMsg(name, msg.text, styleClass);
+                });
+            });
+        }
+
+        document.getElementById('chatHeaderInfo').onclick = () => {
+            if(currentChatMode !== 'private' || !currentTargetUser) return;
+            
+            get(child(ref(db), `users/${currentTargetUser.login}`)).then((snapshot) => {
+                if(snapshot.exists()) {
+                    const data = snapshot.val();
+                    document.getElementById('modalName').innerText = data.nickname;
+                    document.getElementById('modalLogin').innerText = `@${data.login}`;
+                    document.getElementById('modalBio').innerText = data.bio || "О себе отсутствует";
+                    
+                    const modalAv = document.getElementById('modalAvatar');
+                    if(data.avatar) {
+                        modalAv.innerHTML = `<img src="${data.avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+                    } else {
+                        modalAv.innerHTML = data.nickname.substring(0, 1).toUpperCase();
+                    }
+                    document.getElementById('profileModal').style.display = 'flex';
+                }
+            });
+        };
+
+        document.getElementById('closeModalBtn').onclick = () => {
+            document.getElementById('profileModal').style.display = 'none';
+        };
+
+        document.getElementById('globalChatCard').onclick = () => {
+            currentChatMode = 'global';
+            document.getElementById('chatScreenTitle').innerText = 'Глобальный Чат';
+            document.getElementById('chatHeaderAvatar').innerHTML = '🌐';
+            document.getElementById('chatScreen').style.display = 'flex';
+            document.getElementById('msgArea').innerHTML = '';
+            document.getElementById('adminSpoofSelect').style.display = isAdminMode ? 'block' : 'none';
+            
+            const chatRef = query(ref(db, 'messages/global_online'), limitToLast(50));
+            off(ref(db, 'messages/global_online')); 
+            
+            onChildAdded(chatRef, (snapshot) => {
+                const msg = snapshot.val();
+                if (msg.user !== "SYSTEM") {
+                    let styleClass = (msg.senderLogin === userSession.login) ? 'my-msg' : 'other-msg';
+                    
+                    get(child(ref(db), `users/${msg.senderLogin}`)).then((uSnap) => {
+                        let displayName = msg.user;
+                        if(!uSnap.exists() && msg.senderLogin) displayName += " [удалён]";
+                        appendMsg(displayName, msg.text, styleClass);
+                    });
+                }
+            });
+        };
+
+        document.getElementById('adminPanelBtn').onclick = () => {
+            isAdminMode = true;
+            alert("Режим шпиона активирован.");
+            document.getElementById('adminSpoofSelect').style.display = 'block';
+            toggleMenu(false);
+
+            get(child(ref(db), 'users')).then((snapshot) => {
+                const select = document.getElementById('adminSpoofSelect');
+                select.innerHTML = `<option value="self">Без подмены (${userSession.nickname})</option>`;
+                snapshot.forEach((childSnapshot) => {
+                    let u = childSnapshot.val();
+                    select.innerHTML += `<option value="${u.nickname}">${u.nickname}</option>`;
+                });
+                select.onchange = (e) => {
+                    spoofedName = e.target.value === 'self' ? null : e.target.value;
+                };
+            });
+        };
+
+        document.getElementById('chatHeaderInfo').onclick = () => {
+            if(currentChatMode !== 'private' || !currentTargetUser) return;
+            
+            get(child(ref(db), `users/${currentTargetUser.login}`)).then((snapshot) => {
+                if(snapshot.exists()) {
+                    const data = snapshot.val();
+                    document.getElementById('modalName').innerText = data.nickname;
+                    document.getElementById('modalLogin').innerText = `@${data.login}`;
+                    document.getElementById('modalBio').innerText = data.bio || "О себе отсутствует";
+                    
+                    const modalAv = document.getElementById('modalAvatar');
+                    if(data.avatar) {
+                        modalAv.innerHTML = `<img src="${data.avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+                    } else {
+                        modalAv.innerHTML = data.nickname.substring(0, 1).toUpperCase();
+                    }
+                    document.getElementById('profileModal').style.display = 'flex';
+                }
+            });
+        };
+
+        document.getElementById('closeModalBtn').onclick = () => {
+            document.getElementById('profileModal').style.display = 'none';
+        };
+
+        document.getElementById('globalChatCard').onclick = () => {
+            currentChatMode = 'global';
+            document.getElementById('chatScreenTitle').innerText = 'Глобальный Чат';
+            document.getElementById('chatHeaderAvatar').innerHTML = '🌐';
+            document.getElementById('chatScreen').style.display = 'flex';
+            document.getElementById('msgArea').innerHTML = '';
+            document.getElementById('adminSpoofSelect').style.display = isAdminMode ? 'block' : 'none';
+            
+            const chatRef = query(ref(db, 'messages/global_online'), limitToLast(50));
+            off(ref(db, 'messages/global_online')); 
+            
+            onChildAdded(chatRef, (snapshot) => {
+                const msg = snapshot.val();
+                if (msg.user !== "SYSTEM") {
+                    let styleClass = (msg.senderLogin === userSession.login) ? 'my-msg' : 'other-msg';
+                    
+                    get(child(ref(db), `users/${msg.senderLogin}`)).then((uSnap) => {
+                        let displayName = msg.user;
+                        if(!uSnap.exists() && msg.senderLogin) displayName += " [удалён]";
+                        appendMsg(displayName, msg.text, styleClass);
+                    });
+                }
+            });
+        };
+
+        document.getElementById('adminPanelBtn').onclick = () => {
+            isAdminMode = true;
+            alert("Режим шпиона активирован.");
+            document.getElementById('adminSpoofSelect').style.display = 'block';
+            toggleMenu(false);
+
+            get(child(ref(db), 'users')).then((snapshot) => {
+                const select = document.getElementById('adminSpoofSelect');
+                select.innerHTML = `<option value="self">Без подмены (${userSession.nickname})</option>`;
+                snapshot.forEach((childSnapshot) => {
+                    let u = childSnapshot.val();
+                    select.innerHTML += `<option value="${u.nickname}">${u.nickname}</option>`;
+                });
+                select.onchange = (e) => {
+                    spoofedName = e.target.value === 'self' ? null : e.target.value;
+                };
+            });
+        };
+
+        document.getElementById('chatBackBtn').onclick = () => {
+            document.getElementById('chatScreen').style.display = 'none';
+        };
+
+        document.getElementById('sendMsgBtn').onclick = sendMessage;
+        document.getElementById('msgInput').onkeypress = (e) => { if(e.key === 'Enter') sendMessage(); };
+
+        // ОТПРАВКА СООБЩЕНИЯ С АВТОМАТИЧЕСКИМ СРЕЗОМ СТАРЫХ (ДЕРЖИМ 50)
+        async function sendMessage() {
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const timestamp = Date.now();
+
+            if (currentChatMode === 'global') {
+                let sender = spoofedName ? spoofedName : userSession.nickname;
+                const chatRef = ref(db, 'messages/global_online');
+                const newMsgRef = push(chatRef);
+                await set(newMsgRef, { user: sender, text: text, timestamp: timestamp, senderLogin: userSession.login });
+
+                // Срез до 50 для Глобального чата
+                const snap = await get(chatRef);
+                if(snap.exists() && snap.size > 50) {
+                    const msgs = [];
+                    snap.forEach(c => { msgs.push({key: c.key, ...c.val()}); });
+                    msgs.sort((a,b) => a.timestamp - b.timestamp);
+                    const toDelete = msgs.slice(0, msgs.length - 50);
+                    toDelete.forEach(m => remove(ref(db, `messages/global_online/${m.key}`)));
+                }
+
+            } else if (currentChatMode === 'private') {
+                const chatRoomId = [userSession.login, currentTargetUser.login].sort().join('_with_');
+                
+                const chatRef = ref(db, `messages/chats/${chatRoomId}`);
+                const newMsgRef = push(chatRef);
+                await set(newMsgRef, {
+                    senderLogin: userSession.login,
+                    senderName: userSession.nickname,
+                    text: text,
+                    timestamp: timestamp
+                });
+
+                await set(ref(db, `messages/user_chats/${userSession.login}/${chatRoomId}`), {
+                    targetLogin: currentTargetUser.login,
+                    targetNickname: currentTargetUser.nickname,
+                    lastMessage: text,
+                    lastTimestamp: timestamp
+                });
+
+                await set(ref(db, `messages/user_chats/${currentTargetUser.login}/${chatRoomId}`), {
+                    targetLogin: userSession.login,
+                    targetNickname: userSession.nickname,
+                    lastMessage: text,
+                    lastTimestamp: timestamp
+                });
+
+                // Срез до 50 для приватной комнаты
+                const snap = await get(chatRef);
+                if(snap.exists() && snap.size > 50) {
+                    const msgs = [];
+                    snap.forEach(c => { msgs.push({key: c.key, ...c.val()}); });
+                    msgs.sort((a,b) => a.timestamp - b.timestamp);
+                    const toDelete = msgs.slice(0, msgs.length - 50);
+                    toDelete.forEach(m => remove(ref(db, `messages/chats/${chatRoomId}/${m.key}`)));
+                }
+            }
+
+            input.value = '';
+        }
+
+        function appendMsg(user, text, style) {
+            const area = document.getElementById('msgArea');
+            const d = document.createElement('div');
+            d.classList.add('msg', style);
+            if(user) {
+                d.innerHTML = `<span class="msg-meta">${user}</span><div>${text}</div>`;
+            } else {
+                d.innerHTML = `<div>${text}</div>`;
+            }
+            area.appendChild(d);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function toggleMenu(open) {
+            document.getElementById('sideMenu').classList.toggle('active', open);
+            document.getElementById('overlay').classList.toggle('active', open);
+        }
+        
+        document.getElementById('menuOpenBtn').onclick = () => toggleMenu(true);
+        document.getElementById('menuCloseBtn').onclick = () => toggleMenu(false);
+        document.getElementById('overlay').onclick = () => toggleMenu(false);
+        
+        document.getElementById('setTheme').onchange = (e) => {
+            document.documentElement.setAttribute('data-theme', e.target.value);
+        };
+    </script>
+</body>
+</html>
